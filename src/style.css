@@ -1,0 +1,171 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --qn-bg: rgba(18, 20, 26, 0.78);
+    --qn-bg-elevated: rgba(25, 28, 38, 0.92);
+    --qn-border: rgba(255, 255, 255, 0.11);
+    --qn-gold: #f5b642;
+    --qn-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+
+  html,
+  body,
+  #app {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: transparent !important;
+    font-family: var(--qn-font);
+    color: #f3f4f6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    user-select: none;
+  }
+}
+
+/* RPG Quest Panel frosted glass shell */
+.quest-panel {
+  background: var(--qn-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--qn-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 0 24px rgba(99, 102, 241, 0.04);
+}
+
+/* Subtle RPG HUD top glint */
+.quest-top-glint {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(245, 182, 66, 0.45) 28%,
+    rgba(129, 140, 248, 0.55) 68%,
+    transparent 100%
+  );
+}
+
+/* Custom slim scrollbar */
+.quest-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.quest-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.quest-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+}
+
+.quest-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+/* Core delight: 250ms linear left-to-right RPG slash/strikethrough animation */
+.quest-title-wrap {
+  position: relative;
+  display: inline;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 54%;
+  background-size: 0% 1.5px;
+  transition:
+    background-size 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 250ms ease;
+}
+
+.quest-title-wrap.is-striking,
+.quest-title-wrap.is-done {
+  background-size: 100% 1.5px;
+  color: rgba(148, 163, 184, 0.58);
+}
+
+/* Diamond RPG checkbox */
+.quest-diamond-box {
+  width: 14px;
+  height: 14px;
+  transform: rotate(45deg);
+  border-radius: 2.5px;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.quest-diamond-box:active {
+  transform: rotate(45deg) scale(0.86);
+}
+
+.quest-diamond-box.is-checked {
+  box-shadow: 0 0 8px rgba(245, 182, 66, 0.45);
+}
+
+/* Dynamic-color pulsing beacon for active custom statuses (e.g. AI跑中) */
+@keyframes qn-pulse-ring {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 currentColor;
+  }
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 5px transparent;
+  }
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.ai-pulse-dot {
+  animation: qn-pulse-ring 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Smooth FLIP task list transitions */
+.task-list-move,
+.task-list-enter-active,
+.task-list-leave-active {
+  transition: all 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.task-list-enter-from {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+.task-list-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.task-list-leave-active {
+  position: absolute;
+  width: 100%;
+}
+
+/* Drawer slide transitions */
+.drawer-slide-enter-active,
+.drawer-slide-leave-active {
+  transition: opacity 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.drawer-slide-enter-from,
+.drawer-slide-leave-to {
+  opacity: 0;
+  transform: translateX(18px);
+}
+
+/* Click-through locked mode: disable interactions everywhere except unlock button */
+.qn-locked-mode {
+  pointer-events: none;
+}
+
+.qn-locked-mode .qn-unlock-interactive {
+  pointer-events: auto;
+}
