@@ -177,6 +177,8 @@ fn watch_data_file(app: AppHandle, path: String) -> Result<(), String> {
                 std::fs::metadata(&agents_path)
                     .ok()
                     .map(|m| (m.modified().ok(), m.len()));
+            let mut auto_waiting_steps: std::collections::HashMap<String, i64> =
+                std::collections::HashMap::new();
 
             loop {
                 std::thread::sleep(Duration::from_millis(600));
@@ -252,6 +254,20 @@ fn watch_data_file(app: AppHandle, path: String) -> Result<(), String> {
                             }
                         }
                     }
+                }
+
+                // 3. Detect Antigravity approval-wait prompts from active sessions' transcript.jsonl
+                if let Some(updated_json) =
+                    agents::poll_antigravity_approval_waits(&mut auto_waiting_steps)
+                {
+                    last_agents_meta = std::fs::metadata(&agents_path)
+                        .ok()
+                        .map(|m| (m.modified().ok(), m.len()));
+                    let sig = content_signature(&updated_json);
+                    if let Ok(mut guard) = runtime.last_agents_sig.lock() {
+                        *guard = Some(sig);
+                    }
+                    let _ = app_handle.emit("questnote://agents-changed", updated_json);
                 }
             }
         });
