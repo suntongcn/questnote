@@ -952,6 +952,14 @@ fn apply_antigravity_hook(payload: &Value, rest: &[String], is_stop: bool) -> Re
 
     let is_error = termination_reason.eq_ignore_ascii_case("ERROR") || error_text.is_some();
     let is_canceled = termination_reason.eq_ignore_ascii_case("USER_CANCELED");
+    // In Antigravity protojson Stop payloads, `fullyIdle: true` is emitted when all
+    // background tasks & subagents are finished; `false` (or omitted default) means
+    // the agent only paused its turn while waiting for background work.
+    let has_termination_reason = !termination_reason.is_empty();
+    let is_fully_idle = payload
+        .get("fullyIdle")
+        .and_then(Value::as_bool)
+        .unwrap_or(!has_termination_reason);
 
     if let Some(idx) = existing_idx {
         let sess = &mut board.sessions[idx];
@@ -963,6 +971,19 @@ fn apply_antigravity_hook(payload: &Value, rest: &[String], is_stop: bool) -> Re
         } else if sess.status == "needs_input" || sess.status == "done" {
             // Preserve MCP-authored needs_input / done state and summary from this turn
             return Ok(());
+        } else if !is_canceled && !is_fully_idle {
+            // Background tasks / subagents are still running — keep card in running state!
+            sess.status = "running".into();
+            sess.finished_at = None;
+            if sess.summary.is_empty()
+                || sess.summary == "正在思考与执行任务…"
+                || sess.summary == "开始执行任务…"
+            {
+                sess.summary = "等待后台任务执行完成…".into();
+                sess.updated_at = now;
+            } else {
+                return Ok(());
+            }
         } else {
             sess.status = "done".into();
             sess.finished_at = Some(now.clone());
@@ -980,6 +1001,7 @@ fn apply_antigravity_hook(payload: &Value, rest: &[String], is_stop: bool) -> Re
             } else if sess.summary.is_empty()
                 || sess.summary == "正在思考与执行任务…"
                 || sess.summary == "开始执行任务…"
+                || sess.summary == "等待后台任务执行完成…"
                 || sess.summary.starts_with("正在")
             {
                 sess.summary = "本轮处理已完成，待验收".into();
@@ -996,13 +1018,22 @@ fn apply_antigravity_hook(payload: &Value, rest: &[String], is_stop: bool) -> Re
                     "Antigravity 对话任务".into()
                 }
             });
-        let status = if is_error { "error" } else { "done" };
-        let summary = if is_error {
-            error_text.unwrap_or_else(|| "执行出错，请查看对话".into())
+        let (status, finished_at, summary) = if is_error {
+            (
+                "error",
+                Some(now.clone()),
+                error_text.unwrap_or_else(|| "执行出错，请查看对话".into()),
+            )
         } else if is_canceled {
-            "已手动中止".into()
+            ("done", Some(now.clone()), "已手动中止".into())
+        } else if !is_fully_idle {
+            ("running", None, "等待后台任务执行完成…".into())
         } else {
-            explicit_summary.unwrap_or_else(|| "本轮处理已完成，待验收".into())
+            (
+                "done",
+                Some(now.clone()),
+                explicit_summary.unwrap_or_else(|| "本轮处理已完成，待验收".into()),
+            )
         };
         let sess = AgentSession {
             id,
@@ -1014,8 +1045,8 @@ fn apply_antigravity_hook(payload: &Value, rest: &[String], is_stop: bool) -> Re
             status: status.into(),
             task_id,
             started_at: now.clone(),
-            updated_at: now.clone(),
-            finished_at: Some(now),
+            updated_at: now,
+            finished_at,
             transcript_path,
             artifact_dir,
             workspace_paths,
